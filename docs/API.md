@@ -21,7 +21,8 @@ local ui = S1X.Init({
     RedrawBudget = 0,
     Docking = true,
     KeyboardNavigation = true,
-    TextProxy = true
+    TextProxy = true,
+    AutoWindowLayout = true
 })
 ~~~
 
@@ -78,3 +79,10 @@ The port follows the upstream API closely. Luau out-parameters are returned as v
 ## Renderer
 
 The raw Roblox renderer is available as S1X.Renderer. It includes Init, Shutdown, NewFrame, RenderDrawData, SetRenderRate, SetRedrawBudget, SetTextProxy, GetStats and additional tuning methods.
+
+
+## Automatic first-window layout
+
+Automatic layout is enabled by default. Before the first window in the render callback, S1X centers it and chooses a size from the current camera viewport. Touch devices receive a wider, taller layout relative to their screen. This is applied once, so users can move and resize the window afterward.
+
+Set `AutoWindowLayout = false` in `S1X.Init` to control the first window's position and size yourself. The adapter uses the current camera viewport and the configured render scale.
