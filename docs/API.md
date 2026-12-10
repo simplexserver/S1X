@@ -21,12 +21,13 @@ local ui = S1X.Init({
     RedrawBudget = 0,
     Docking = true,
     KeyboardNavigation = true,
-    TextProxy = true,
+    TextProxy = false,
+    MobileTextProxy = false,
     AutoWindowLayout = true
 })
 ~~~
 
-Parent defaults to the local player's PlayerGui. RenderScale defaults to 1. Optional renderer settings are forwarded to the upstream Roblox backend.
+Parent defaults to the local player's PlayerGui. RenderScale defaults to 1. Optional renderer settings are forwarded to the upstream Roblox backend. TextProxy is off by default; enable it on desktop for native keyboard-layout and clipboard support. On touch devices, use MobileTextProxy = true to explicitly allow the iOS/Android keyboard when an ImGui text field is active.
 
 ## Frame loop
 
@@ -83,6 +84,6 @@ The raw Roblox renderer is available as S1X.Renderer. It includes Init, Shutdown
 
 ## Automatic first-window layout
 
-Automatic layout is enabled by default. Before the first window in the render callback, S1X centers it and chooses a size from the current camera viewport. Touch devices receive a wider, taller layout relative to their screen. This is applied once, so users can move and resize the window afterward.
+Automatic layout is enabled by default. Before the first window in the render callback, S1X centers it and chooses a size from the renderer's actual display surface (the same dimensions Dear ImGui uses for drawing and pointer input). Touch devices receive a screen-relative layout. The built-in demo window uses the same responsive, centered approach. This is applied once, so users can move and resize windows afterward.
 
-Set `AutoWindowLayout = false` in `S1X.Init` to control the first window's position and size yourself. The adapter uses the current camera viewport and the configured render scale.
+Set `AutoWindowLayout = false` in `S1X.Init` to control your first window's position and size yourself.
