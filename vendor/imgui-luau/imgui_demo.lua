@@ -342,11 +342,21 @@ function ImGui.ShowDemoWindow(p_open)
     local begin_p_open = p_open -- [Port] keep the caller's value intact when not passed to Begin()
     if s.no_close           then begin_p_open = nil end -- Don't pass our bool* to Begin
 
-    -- We specify a default position/size in case there's no data in the .ini file.
-    -- We only do it to make the demo applications a little more welcoming, but typically this isn't required.
+    -- Use the available viewport instead of a desktop-sized fixed offset.
+    -- This keeps the reference window on-screen in both portrait and landscape.
     local main_viewport = ImGui.GetMainViewport()
-    ImGui.SetNextWindowPos(ImVec2(main_viewport.WorkPos.x + 650, main_viewport.WorkPos.y + 20), ImGuiCond.FirstUseEver)
-    ImGui.SetNextWindowSize(ImVec2(550, 680), ImGuiCond.FirstUseEver)
+    local work_pos = main_viewport.WorkPos
+    local work_size = main_viewport.WorkSize
+    local demo_width = math.min(work_size.x * 0.92, 920)
+    local demo_height = math.min(work_size.y * 0.88, 900)
+    demo_width = math.min(demo_width, math.max(1, work_size.x - 24))
+    demo_height = math.min(demo_height, math.max(1, work_size.y - 24))
+    ImGui.SetNextWindowPos(
+        ImVec2(work_pos.x + work_size.x * 0.5, work_pos.y + work_size.y * 0.5),
+        ImGuiCond.FirstUseEver,
+        ImVec2(0.5, 0.5)
+    )
+    ImGui.SetNextWindowSize(ImVec2(demo_width, demo_height), ImGuiCond.FirstUseEver)
 
     -- Main body of the Demo window starts here.
     local open, visible = ImGui.Begin("Dear ImGui Demo", begin_p_open, window_flags)
