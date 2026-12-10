@@ -51,7 +51,12 @@ return function(G)
             error("S1X renderer initialization failed: " .. tostring(initError), 2)
         end
 
-        if options.TextProxy == true then
+        local textProxyEnabled = options.TextProxy == true
+        if UserInputService.TouchEnabled then
+            textProxyEnabled = options.MobileTextProxy == true
+        end
+
+        if textProxyEnabled then
             Renderer.SetTextProxy(true)
         end
 
@@ -75,20 +80,17 @@ return function(G)
             InitialLayoutPending = options.AutoWindowLayout ~= false
         }
 
-        local renderScale = options.RenderScale or 1
-
         local function applyInitialWindowLayout()
             if not instance.InitialLayoutPending then
                 return
             end
 
-            local camera = workspace.CurrentCamera
-            if not camera then
-                return
-            end
-
-            local viewport = camera.ViewportSize
-            if viewport.X <= 0 or viewport.Y <= 0 then
+            -- Use the exact display size supplied to Dear ImGui by the renderer.
+            -- Camera.ViewportSize can differ from ScreenGui.AbsoluteSize on mobile.
+            local display = ImGui.GetIO().DisplaySize
+            local viewportWidth = display.x
+            local viewportHeight = display.y
+            if viewportWidth <= 0 or viewportHeight <= 0 then
                 return
             end
 
@@ -97,18 +99,16 @@ return function(G)
             local heightRatio = touch and 0.82 or 0.78
             local maxWidth = touch and 760 or 980
             local maxHeight = touch and 900 or 820
-            local width = math.min(viewport.X * widthRatio, maxWidth)
-            local height = math.min(viewport.Y * heightRatio, maxHeight)
-            width = math.min(width, math.max(180, viewport.X - 24))
-            height = math.min(height, math.max(180, viewport.Y - 24))
+            local width = math.min(viewportWidth * widthRatio, maxWidth, math.max(1, viewportWidth - 24))
+            local height = math.min(viewportHeight * heightRatio, maxHeight, math.max(1, viewportHeight - 24))
 
             ImGui.SetNextWindowPos(
-                G.ImVec2(viewport.X * renderScale * 0.5, viewport.Y * renderScale * 0.5),
+                G.ImVec2(viewportWidth * 0.5, viewportHeight * 0.5),
                 G.ImGuiCond.Once,
                 G.ImVec2(0.5, 0.5)
             )
             ImGui.SetNextWindowSize(
-                G.ImVec2(width * renderScale, height * renderScale),
+                G.ImVec2(width, height),
                 G.ImGuiCond.Once
             )
 
