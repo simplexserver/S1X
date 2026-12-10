@@ -1,12 +1,7 @@
-# Legacy source notes
+# Legacy notes
 
-The previous script contains reusable interface and diagnostics ideas:
+The first S1X implementation used retained Roblox GUI instances and exposed CreateWindow, AddTab and AddSection. That implementation has been removed from the active source tree.
 
-- FPS and ping display
-- Configurable FOV and target-point values
-- Prediction values as editable settings
-- Team classification controls
-- Guide color and tracer-origin settings
-- A compact draggable panel with mobile touch input
+The current S1X API wraps the Dear ImGui Luau port. Applications call ImGui functions every frame; the Roblox backend renders Dear ImGui draw data through EditableImages.
 
-The old script combines UI construction, player enumeration, visibility checks, overlays, team handling, and camera steering in a single render loop. S1X separates reusable controls and diagnostics from feature implementation so that developers can connect controls to systems in their own experiences.
+Old retained-mode examples and their icon registry are not compatible with the current API. Use example.lua and vendor/imgui-luau/examples/example_roblox for current examples.
