@@ -1,4 +1,4 @@
-name: Build S1X Dear ImGui
+name: Build S1X Dear ImGui and Touch Support
 
 on:
   push:
@@ -47,6 +47,7 @@ jobs:
         run: |
           python3 tools/test/run.py --main tools/test/scripts/t_readme.luau --frames 30 --quiet --roblox --timeout 300
           python3 tools/test/run.py --main tools/test/scripts/t_drag.luau --frames 60 --quiet --roblox --timeout 300
+          python3 tools/test/run.py --main tools/test/scripts/t_widgets.luau --frames 60 --quiet --roblox --timeout 300
 
       - name: Commit compiled bundle
         env:
