@@ -365,3 +365,8 @@ Fonts: ProggyClean, ProggyTiny, ProggyForever by Tristan Grimmer; Cousine, Droid
 ### License
 
 Dear ImGui is licensed under the MIT License, see [LICENSE.txt](https://github.com/ocornut/imgui/blob/master/LICENSE.txt) for more information. This port is distributed under the same license.
+
+
+### S1X integration changes
+
+S1X keeps this upstream Dear ImGui implementation pinned and applies a small Roblox-backend patch for single-finger touch input. A touch is routed to Dear ImGui as a touchscreen pointer press, move and release, allowing taps and pointer dragging on touch-enabled devices. The integration adapter also centers and sizes the first application window from the current viewport. These integration changes are maintained by S1X and are not part of the original upstream release.
