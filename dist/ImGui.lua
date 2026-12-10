@@ -50932,14 +50932,30 @@ function ImGui_ImplRoblox_SetTextProxy(enabled)
     local proxy = Instance.new("TextBox")
     proxy.Name = "TextProxy"
     proxy.BackgroundTransparency = 1
-    proxy.TextTransparency = 0 -- kept opaque but parked off screen: a transparent TextBox may not get native paste
     proxy.BorderSizePixel = 0
-    proxy.Size = UDim2.fromOffset(200, 20)
-    proxy.Position = UDim2.fromOffset(-10000, -10000)
     proxy.MultiLine = true
     proxy.ClearTextOnFocus = false
     proxy.TextEditable = true
     proxy.Text = ""
+    proxy.Visible = true
+    proxy.Active = true
+
+    if BackendData.TouchEnabled then
+        -- Mobile OS keyboards may ignore a focused TextBox parked beyond the screen.
+        -- Keep a 2px transparent focus target inside the ScreenGui instead.
+        proxy.TextTransparency = 1
+        proxy.Size = UDim2.fromOffset(2, 2)
+        proxy.Position = UDim2.fromOffset(0, 0)
+    else
+        -- Desktop keeps the proxy off-screen to preserve the normal ImGui appearance.
+        proxy.TextTransparency = 0
+        proxy.Size = UDim2.fromOffset(200, 20)
+        proxy.Position = UDim2.fromOffset(-10000, -10000)
+    end
+
+    pcall(function()
+        proxy.ShowNativeInput = true
+    end)
     proxy.Parent = BackendData.Gui
     BackendData.Proxy, BackendData.ProxyText = proxy, ""
     -- Text is polled in NewFrame: TextBox change signals are deferred in Roblox
