@@ -1,41 +1,30 @@
 from pathlib import Path
+import os
+import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULES = [
-    ("Theme", "src/UI/Theme.lua"),
-    ("Icons", "src/UI/Icons.lua"),
-    ("Components", "src/UI/Components.lua"),
-    ("Diagnostics", "src/Features/Diagnostics.lua"),
-    ("UI", "src/UI/init.lua"),
-]
+UPSTREAM = ROOT / "vendor" / "imgui-luau"
+BUNDLE = UPSTREAM / "build" / "ImGui.luau"
+OUTPUT = ROOT / "dist" / "ImGui.lua"
 
-parts = [
-    "local module_sources = {}",
-    "local module_cache = {}",
-]
+if not (UPSTREAM / "tools" / "bundle.py").is_file():
+    raise SystemExit("Missing vendor/imgui-luau. Run the S1X vendor workflow first.")
 
-for name, relative_path in MODULES:
-    source = (ROOT / relative_path).read_text(encoding="utf-8").strip()
-    parts.append(
-        f'module_sources["{name}"] = function(require_module)\n{source}\nend'
-    )
+environment = os.environ.copy()
+environment.setdefault("IMGUI_BUNDLE_STRICT", "1")
 
-parts.extend([
-    "local function require_module(name)",
-    "    if module_cache[name] ~= nil then",
-    "        return module_cache[name]",
-    "    end",
-    '    local factory = module_sources[name]',
-    '    assert(factory, "S1X module not found: " .. tostring(name))',
-    "    local result = factory(require_module)",
-    "    module_cache[name] = result",
-    "    return result",
-    "end",
-    'return require_module("UI")',
-    "",
-])
+subprocess.run(
+    [sys.executable, "tools/bundle.py"],
+    cwd=UPSTREAM,
+    env=environment,
+    check=True
+)
 
-output = ROOT / "dist" / "S1X.lua"
-output.parent.mkdir(parents=True, exist_ok=True)
-output.write_text("\n\n".join(parts), encoding="utf-8")
-print(f"Built {output.relative_to(ROOT)}")
+if not BUNDLE.is_file():
+    raise SystemExit("Dear ImGui build did not produce build/ImGui.luau.")
+
+OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+OUTPUT.write_bytes(BUNDLE.read_bytes())
+
+print(f"Built {OUTPUT.relative_to(ROOT)} ({OUTPUT.stat().st_size:,} bytes)")
