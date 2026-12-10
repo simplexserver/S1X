@@ -8,8 +8,9 @@ return function(G)
     local active = false
 
     local S1X = {
-        Version = "0.3.0",
+        Version = "0.4.0",
         DearImGuiVersion = "1.93 WIP",
+        Core = G,
         ImGui = ImGui,
         Renderer = Renderer,
         ImVec2 = G.ImVec2,
@@ -24,6 +25,91 @@ return function(G)
         ImGuiCond = G.ImGuiCond,
         TouchEnabled = UserInputService.TouchEnabled
     }
+
+
+    local extensionPaths = {
+        ImCurveEdit = "ImCurveEdit/ImCurveEdit.lua",
+        ImGradient = "ImGradient/ImGradient.lua",
+        MemoryEditor = "MemoryEditor/MemoryEditor.lua",
+        TextEditor = "TextEditor/TextEditor.lua",
+        ImGuizmo = "ImGuizmo/ImGuizmo.lua",
+        ImNodes = "ImNodes/ImNodes.lua",
+        ImPlot = "ImPlot/ImPlot.lua",
+        ImPlotDemo = "ImPlot/ImPlotDemo.lua",
+        ImPlot3D = "ImPlot3D/ImPlot3D.lua",
+        ImPlot3DDemo = "ImPlot3D/ImPlot3DDemo.lua",
+        ImSequencer = "ImSequencer/ImSequencer.lua"
+    }
+
+    function S1X.LoadExtension(name, ...)
+        local extensionPath = extensionPaths[name]
+        assert(extensionPath, "Unknown S1X extension: " .. tostring(name))
+
+        local cachePath = "S1X/0.4.0/extensions/" .. name .. ".lua"
+        local source
+
+        if type(readfile) == "function" then
+            local ok, cached = pcall(readfile, cachePath)
+            if ok and type(cached) == "string" and #cached > 100 then
+                if loadstring(cached) then
+                    source = cached
+                end
+            end
+        end
+
+        local lastError = "no response"
+        if not source then
+            local mirrors = {
+                "https://cdn.jsdelivr.net/gh/simplexserver/S1X@main/ImGui/Extensions/",
+                "https://raw.githubusercontent.com/simplexserver/S1X/main/ImGui/Extensions/"
+            }
+
+            for attempt = 1, 3 do
+                for _, baseUrl in ipairs(mirrors) do
+                    local ok, result = pcall(function()
+                        return game:HttpGet(baseUrl .. extensionPath)
+                    end)
+
+                    if ok and type(result) == "string" and #result > 100 then
+                        local chunk, compileError = loadstring(result)
+                        if chunk then
+                            source = result
+                            if type(writefile) == "function" then
+                                if type(makefolder) == "function" then
+                                    pcall(makefolder, "S1X")
+                                    pcall(makefolder, "S1X/0.4.0")
+                                    pcall(makefolder, "S1X/0.4.0/extensions")
+                                end
+                                pcall(writefile, cachePath, source)
+                            end
+                            break
+                        end
+                        lastError = compileError
+                    else
+                        lastError = result
+                    end
+                end
+
+                if source then
+                    break
+                end
+
+                if attempt < 3 then
+                    task.wait(0.35 * attempt)
+                end
+            end
+        end
+
+        if not source then
+            error("[S1X] Failed to load extension " .. name .. ": " .. tostring(lastError), 2)
+        end
+
+        local chunk, compileError = loadstring(source)
+        assert(chunk, "[S1X] Extension compile failed: " .. tostring(compileError))
+        local factory = chunk()
+        assert(type(factory) == "function", "[S1X] Extension did not return a module factory: " .. name)
+        return factory(G, ...)
+    end
 
     function S1X.Init(options)
         options = options or {}
