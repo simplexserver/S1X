@@ -124,8 +124,10 @@ local mouse = v2(0, 0)
 local keys_down = {}
 local UIS = {
     InputBegan = Signal(), InputEnded = Signal(), InputChanged = Signal(), WindowFocused = Signal(), WindowFocusReleased = Signal(),
+    TouchStarted = Signal(), TouchMoved = Signal(), TouchEnded = Signal(), TouchEnabled = false,
 }
 function UIS:GetMouseLocation() return mouse end
+function UIS:SetMouseLocation(position) mouse = position end
 function UIS:GetFocusedTextBox() return focused_box end
 function UIS:IsKeyDown(kc) return keys_down[kc] == true end
 
@@ -151,7 +153,11 @@ local PlayerGui = newInst("PlayerGui")
 local LocalPlayer = newInst("Player"); PlayerGui.Parent = LocalPlayer
 local services = {
     UserInputService = UIS, RunService = RunService, AssetService = AssetService, ReplicatedStorage = ReplicatedStorage,
-    Players = { LocalPlayer = LocalPlayer }, HttpService = {}, GuiService = { GetGuiInset = function() return v2(0, 0), v2(0, 0) end },
+    Players = { LocalPlayer = LocalPlayer }, HttpService = {},
+    GuiService = {
+        TopLeftInset = v2(0, 0),
+        GetGuiInset = function(self) return self.TopLeftInset, v2(0, 0) end,
+    },
 }
 local game = {}
 function game:GetService(name) services[name] = services[name] or {}; return services[name] end
