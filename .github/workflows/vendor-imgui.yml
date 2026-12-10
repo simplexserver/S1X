@@ -1,5 +1,9 @@
 name: Build S1X Dear ImGui and Touch Support
 
+concurrency:
+  group: s1x-build-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches:
@@ -58,16 +62,23 @@ jobs:
           python3 tools/test/run.py --main tools/test/scripts/t_widgets.luau --frames 60 --quiet --roblox --timeout 300
           python3 tools/test/run.py --main tools/test/scripts/t_touch_coords.luau --frames 12 --quiet --roblox --timeout 300
 
-      - name: Commit compiled bundle
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Rebase, rebuild and commit compiled bundle
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git restore dist/ImGui.lua
+          git rebase origin/main
+          python3 tools/build.py
+          luau-compile --null dist/ImGui.lua
+          python3 vendor/imgui-luau/tools/test/run.py --main vendor/imgui-luau/tools/test/scripts/t_readme.luau --frames 30 --quiet --roblox --timeout 300
+          python3 vendor/imgui-luau/tools/test/run.py --main vendor/imgui-luau/tools/test/scripts/t_drag.luau --frames 60 --quiet --roblox --timeout 300
+          python3 vendor/imgui-luau/tools/test/run.py --main vendor/imgui-luau/tools/test/scripts/t_widgets.luau --frames 60 --quiet --roblox --timeout 300
+          python3 vendor/imgui-luau/tools/test/run.py --main vendor/imgui-luau/tools/test/scripts/t_touch_coords.luau --frames 12 --quiet --roblox --timeout 300
           git add dist/ImGui.lua
           if git diff --cached --quiet; then
             echo "Compiled bundle is already current."
             exit 0
           fi
           git commit -m "Build S1X Dear ImGui bundle"
-          git push
+          git push origin HEAD:main
