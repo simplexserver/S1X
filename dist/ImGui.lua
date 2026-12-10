@@ -50597,6 +50597,7 @@ end
 
 
 local UserInputService = game:GetService("UserInputService")
+local GuiService        = game:GetService("GuiService")
 local Players          = game:GetService("Players")
 
 local floor, min = math.floor, math.min
@@ -50671,6 +50672,43 @@ local function ImGui_ImplRoblox_UpdateMonitors(w, h)
     ImVec2_Copy(imgui_monitor.WorkSize, ImVec2(w, h))
 
     platform_io.Monitors:push_back(imgui_monitor)
+end
+
+-- InputObject.Position is expressed in the CoreUISafeInsets coordinate system,
+-- which is also the coordinate system of GuiBase2d.AbsolutePosition. The
+-- ScreenGui may start at a different origin (DeviceSafeInsets when
+-- IgnoreGuiInset is true), so always convert screen positions to GUI-local
+-- coordinates before sending them to Dear ImGui.
+local function ImGui_ImplRoblox_GetGuiOrigin(BackendData)
+    local origin = BackendData.Gui.AbsolutePosition
+    if not origin then
+        return 0, 0
+    end
+    return origin.X, origin.Y
+end
+
+local function ImGui_ImplRoblox_GetTouchPosition(BackendData, input)
+    local position = input.Position
+    local originX, originY = ImGui_ImplRoblox_GetGuiOrigin(BackendData)
+    return position.X - originX, position.Y - originY
+end
+
+-- GetMouseLocation() is relative to the physical screen's top-left and does not
+-- include GUI insets. Convert it to the InputObject/AbsolutePosition space first,
+-- then into the ScreenGui's local coordinate space.
+local function ImGui_ImplRoblox_GetMousePosition(BackendData)
+    local position = UserInputService:GetMouseLocation()
+    local insetX, insetY = 0, 0
+
+    local ok, topLeftInset = pcall(function()
+        return GuiService:GetGuiInset()
+    end)
+    if ok and topLeftInset then
+        insetX, insetY = topLeftInset.X, topLeftInset.Y
+    end
+
+    local originX, originY = ImGui_ImplRoblox_GetGuiOrigin(BackendData)
+    return position.X - insetX - originX, position.Y - insetY - originY
 end
 
 -- Games can't touch the OS clipboard, so copy/paste only works inside ImGui
@@ -50800,14 +50838,14 @@ function ImGui_ImplRoblox_Init(parent, render_scale)
 
             BackendData.TouchInput = input
 
-            local position = input.Position
+            local x, y = ImGui_ImplRoblox_GetTouchPosition(BackendData, input)
             local io = ImGui.GetIO()
             io:AddMouseSourceEvent(1 --[[ImGuiMouseSource.TouchScreen]])
-            io:AddMousePosEvent(position.X * BackendData.Scale, position.Y * BackendData.Scale)
+            io:AddMousePosEvent(x * BackendData.Scale, y * BackendData.Scale)
             io:AddMouseButtonEvent(0, true)
 
-            BackendData.MouseX = position.X
-            BackendData.MouseY = position.Y
+            BackendData.MouseX = x
+            BackendData.MouseY = y
         end)
 
         connect(UserInputService.TouchMoved, function(input)
@@ -50815,15 +50853,15 @@ function ImGui_ImplRoblox_Init(parent, render_scale)
                 return
             end
 
-            local position = input.Position
+            local x, y = ImGui_ImplRoblox_GetTouchPosition(BackendData, input)
 
-            if position.X ~= BackendData.MouseX or position.Y ~= BackendData.MouseY then
-                BackendData.MouseX = position.X
-                BackendData.MouseY = position.Y
+            if x ~= BackendData.MouseX or y ~= BackendData.MouseY then
+                BackendData.MouseX = x
+                BackendData.MouseY = y
 
                 local io = ImGui.GetIO()
                 io:AddMouseSourceEvent(1 --[[ImGuiMouseSource.TouchScreen]])
-                io:AddMousePosEvent(position.X * BackendData.Scale, position.Y * BackendData.Scale)
+                io:AddMousePosEvent(x * BackendData.Scale, y * BackendData.Scale)
             end
         end)
 
@@ -50832,10 +50870,10 @@ function ImGui_ImplRoblox_Init(parent, render_scale)
                 return
             end
 
-            local position = input.Position
+            local x, y = ImGui_ImplRoblox_GetTouchPosition(BackendData, input)
             local io = ImGui.GetIO()
             io:AddMouseSourceEvent(1 --[[ImGuiMouseSource.TouchScreen]])
-            io:AddMousePosEvent(position.X * BackendData.Scale, position.Y * BackendData.Scale)
+            io:AddMousePosEvent(x * BackendData.Scale, y * BackendData.Scale)
             io:AddMouseButtonEvent(0, false)
 
             BackendData.TouchInput = nil
@@ -50963,11 +51001,11 @@ function ImGui_ImplRoblox_NewFrame()
     BackendData.Time = current_time
 
     if not BackendData.TouchInput then
-        local m = UserInputService:GetMouseLocation()
-        if m.X ~= BackendData.MouseX or m.Y ~= BackendData.MouseY then
-            BackendData.MouseX, BackendData.MouseY = m.X, m.Y
+        local x, y = ImGui_ImplRoblox_GetMousePosition(BackendData)
+        if x ~= BackendData.MouseX or y ~= BackendData.MouseY then
+            BackendData.MouseX, BackendData.MouseY = x, y
             io:AddMouseSourceEvent(0 --[[ImGuiMouseSource.Mouse]])
-            io:AddMousePosEvent(m.X * BackendData.Scale, m.Y * BackendData.Scale)
+            io:AddMousePosEvent(x * BackendData.Scale, y * BackendData.Scale)
         end
     end
 
