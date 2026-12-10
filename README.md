@@ -64,6 +64,18 @@ Use **Project/** for complete S1X interfaces and **Examples/** for smaller demos
 | Examples/WidgetPlayground.lua | Interactive widget demo with text input, sliders, toggles and counters. |
 | Examples/ColorStudio.lua | Live colour editor and palette presets. |
 
+## Run a project
+
+To launch the included Aim Lab interface directly:
+
+~~~lua
+loadstring(game:HttpGet(
+    "https://raw.githubusercontent.com/simplexserver/S1X/main/Project/AimLab.lua"
+))()
+~~~
+
+Browse the `Project/` and `Examples/` folders for more interfaces.
+
 ## Executor support
 
 S1X is designed to run through Roblox executors that provide game:HttpGet, loadstring and Roblox's EditableImage / Content.fromObject APIs. The loader tries jsDelivr first, falls back to GitHub's raw host, and caches the compiled source when the executor exposes readfile, writefile and makefolder.
