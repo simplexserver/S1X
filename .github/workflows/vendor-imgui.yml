@@ -1,7 +1,7 @@
 name: Build S1X Custom ImGui
 
 concurrency:
-  group: s1x-build-${{ github.ref }}
+  group: s1x-build-v2-${{ github.ref }}
   cancel-in-progress: true
 
 on:
