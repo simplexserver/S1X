@@ -171,8 +171,6 @@ return function(G)
                 return
             end
 
-            -- Use the exact display size supplied to Dear ImGui by the renderer.
-            -- Camera.ViewportSize can differ from ScreenGui.AbsoluteSize on mobile.
             local display = ImGui.GetIO().DisplaySize
             local viewportWidth = display.x
             local viewportHeight = display.y
