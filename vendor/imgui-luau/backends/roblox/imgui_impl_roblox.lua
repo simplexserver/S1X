@@ -203,55 +203,57 @@ function ImGui_ImplRoblox_Init(parent, render_scale)
         end
     end)
 
-    connect(UserInputService.TouchStarted, function(input)
-        if not BackendData.TouchEnabled or BackendData.TouchInput then
-            return
-        end
+    if UserInputService.TouchStarted and UserInputService.TouchMoved and UserInputService.TouchEnded then
+        connect(UserInputService.TouchStarted, function(input)
+            if not BackendData.TouchEnabled or BackendData.TouchInput then
+                return
+            end
 
-        BackendData.TouchInput = input
+            BackendData.TouchInput = input
 
-        local position = input.Position
-        local io = ImGui.GetIO()
-        io:AddMouseSourceEvent(ImGuiMouseSource.TouchScreen)
-        io:AddMousePosEvent(position.X * BackendData.Scale, position.Y * BackendData.Scale)
-        io:AddMouseButtonEvent(0, true)
-
-        BackendData.MouseX = position.X
-        BackendData.MouseY = position.Y
-    end)
-
-    connect(UserInputService.TouchMoved, function(input)
-        if input ~= BackendData.TouchInput then
-            return
-        end
-
-        local position = input.Position
-
-        if position.X ~= BackendData.MouseX or position.Y ~= BackendData.MouseY then
-            BackendData.MouseX = position.X
-            BackendData.MouseY = position.Y
-
+            local position = input.Position
             local io = ImGui.GetIO()
             io:AddMouseSourceEvent(ImGuiMouseSource.TouchScreen)
             io:AddMousePosEvent(position.X * BackendData.Scale, position.Y * BackendData.Scale)
-        end
-    end)
+            io:AddMouseButtonEvent(0, true)
 
-    connect(UserInputService.TouchEnded, function(input)
-        if input ~= BackendData.TouchInput then
-            return
-        end
+            BackendData.MouseX = position.X
+            BackendData.MouseY = position.Y
+        end)
 
-        local position = input.Position
-        local io = ImGui.GetIO()
-        io:AddMouseSourceEvent(ImGuiMouseSource.TouchScreen)
-        io:AddMousePosEvent(position.X * BackendData.Scale, position.Y * BackendData.Scale)
-        io:AddMouseButtonEvent(0, false)
+        connect(UserInputService.TouchMoved, function(input)
+            if input ~= BackendData.TouchInput then
+                return
+            end
 
-        BackendData.TouchInput = nil
-        BackendData.MouseX = nil
-        BackendData.MouseY = nil
-    end)
+            local position = input.Position
+
+            if position.X ~= BackendData.MouseX or position.Y ~= BackendData.MouseY then
+                BackendData.MouseX = position.X
+                BackendData.MouseY = position.Y
+
+                local io = ImGui.GetIO()
+                io:AddMouseSourceEvent(ImGuiMouseSource.TouchScreen)
+                io:AddMousePosEvent(position.X * BackendData.Scale, position.Y * BackendData.Scale)
+            end
+        end)
+
+        connect(UserInputService.TouchEnded, function(input)
+            if input ~= BackendData.TouchInput then
+                return
+            end
+
+            local position = input.Position
+            local io = ImGui.GetIO()
+            io:AddMouseSourceEvent(ImGuiMouseSource.TouchScreen)
+            io:AddMousePosEvent(position.X * BackendData.Scale, position.Y * BackendData.Scale)
+            io:AddMouseButtonEvent(0, false)
+
+            BackendData.TouchInput = nil
+            BackendData.MouseX = nil
+            BackendData.MouseY = nil
+        end)
+    end
 
     BackendData.PendingChars = {}
 
