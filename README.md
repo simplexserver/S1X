@@ -15,7 +15,8 @@ local ui = S1X.Init({
     Docking = true,
     KeyboardNavigation = true,
     TextProxy = true,
-    RenderScale = 1
+    RenderScale = 1,
+    AutoWindowLayout = true
 })
 
 local ImGui = S1X.ImGui
@@ -68,11 +69,17 @@ S1X.Init(options) creates the ImGui context and initializes the Roblox renderer.
 
 The raw API is available at S1X.ImGui. Renderer controls are exposed at S1X.Renderer. Vector constructors and common flag tables are also available on S1X.
 
+## Mobile input and layout
+
+S1X maps a single active finger to Dear ImGui's pointer input. Taps activate controls, dragging moves windows and dragging within scrollable regions can scroll their contents. The first window is centered and sized from the current viewport; touch devices use a screen-relative layout. The window remains movable and resizable after its initial placement.
+
+The backend uses Roblox TouchStarted, TouchMoved and TouchEnded events. Only one finger is used as the ImGui pointer at a time. Multi-touch gestures, pinch zoom and gamepad navigation are not implemented.
+
 ## Runtime requirements
 
 The Roblox backend renders Dear ImGui draw data into EditableImage tiles. Roblox disables these APIs in published experiences by default. The experience owner must enable **Allow Mesh / Image APIs** in Studio or **Enable Mesh / Image APIs** in Creator Dashboard settings. S1X does not bypass that Roblox permission.
 
-The backend currently wires mouse and keyboard input. Touch and gamepad input are not implemented in this upstream backend. EditableImage updates also have Roblox-side rate and memory constraints, so rendering cost depends on how much of the interface changes.
+The S1X backend supports mouse, keyboard and single-finger touch input. Gamepad navigation is not implemented. EditableImage updates also have Roblox-side rate and memory constraints, so rendering cost depends on how much of the interface changes.
 
 For a Roblox experience you own, the library is best suited to developer tools, inspectors, debug panels and in-game editors. The executor bootstrap is only a delivery convenience; it does not remove experience permissions or guarantee compatibility with every game or executor.
 
