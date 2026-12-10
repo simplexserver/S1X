@@ -8,7 +8,7 @@ return function(G)
     local active = false
 
     local S1X = {
-        Version = "0.2.0",
+        Version = "0.3.0",
         DearImGuiVersion = "1.93 WIP",
         ImGui = ImGui,
         Renderer = Renderer,
@@ -52,7 +52,7 @@ return function(G)
         end
 
         local textProxyEnabled = options.TextProxy == true
-        if UserInputService.TouchEnabled then
+        if UserInputService.TouchEnabled and options.MobileTextProxy ~= nil then
             textProxyEnabled = options.MobileTextProxy == true
         end
 
