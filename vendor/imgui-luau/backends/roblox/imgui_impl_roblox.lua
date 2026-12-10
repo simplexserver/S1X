@@ -138,6 +138,7 @@ function ImGui_ImplRoblox_Init(parent, render_scale)
     local BackendData = {
         Time = os.clock(), Gui = gui, Connections = {},
         Textures = Textures.Records, MouseX = -1, MouseY = -1,
+        TouchInput = nil, TouchEnabled = UserInputService.TouchEnabled,
         Layers = {}, Overlays = {}, OverlayHolders = {}, OverlayShown = {}, FrameNo = 0, Scale = render_scale or 1,
             TilesActive = false, RenderRate = 60, BusyRenderRate = 0, RedrawBudget = 0, HeartbeatCount = 0,
             NextRender = 0, LastCmdCount = 0, ForceRedraw = true,
@@ -202,6 +203,56 @@ function ImGui_ImplRoblox_Init(parent, render_scale)
         end
     end)
 
+    connect(UserInputService.TouchStarted, function(input)
+        if not BackendData.TouchEnabled or BackendData.TouchInput then
+            return
+        end
+
+        BackendData.TouchInput = input
+
+        local position = input.Position
+        local io = ImGui.GetIO()
+        io:AddMouseSourceEvent(ImGuiMouseSource.TouchScreen)
+        io:AddMousePosEvent(position.X * BackendData.Scale, position.Y * BackendData.Scale)
+        io:AddMouseButtonEvent(0, true)
+
+        BackendData.MouseX = position.X
+        BackendData.MouseY = position.Y
+    end)
+
+    connect(UserInputService.TouchMoved, function(input)
+        if input ~= BackendData.TouchInput then
+            return
+        end
+
+        local position = input.Position
+
+        if position.X ~= BackendData.MouseX or position.Y ~= BackendData.MouseY then
+            BackendData.MouseX = position.X
+            BackendData.MouseY = position.Y
+
+            local io = ImGui.GetIO()
+            io:AddMouseSourceEvent(ImGuiMouseSource.TouchScreen)
+            io:AddMousePosEvent(position.X * BackendData.Scale, position.Y * BackendData.Scale)
+        end
+    end)
+
+    connect(UserInputService.TouchEnded, function(input)
+        if input ~= BackendData.TouchInput then
+            return
+        end
+
+        local position = input.Position
+        local io = ImGui.GetIO()
+        io:AddMouseSourceEvent(ImGuiMouseSource.TouchScreen)
+        io:AddMousePosEvent(position.X * BackendData.Scale, position.Y * BackendData.Scale)
+        io:AddMouseButtonEvent(0, false)
+
+        BackendData.TouchInput = nil
+        BackendData.MouseX = nil
+        BackendData.MouseY = nil
+    end)
+
     BackendData.PendingChars = {}
 
     -- Render rate cap trailing edge: the last frame submitted is always drawn, even if the app then stopped rendering
@@ -224,7 +275,15 @@ function ImGui_ImplRoblox_Init(parent, render_scale)
         BackendData.MouseX, BackendData.MouseY = nil, nil
     end)
     connect(UserInputService.WindowFocusReleased, function()
-        ImGui.GetIO():AddFocusEvent(false)
+        local io = ImGui.GetIO()
+        io:AddFocusEvent(false)
+
+        if BackendData.TouchInput then
+            io:AddMouseSourceEvent(ImGuiMouseSource.TouchScreen)
+            io:AddMouseButtonEvent(0, false)
+            BackendData.TouchInput = nil
+        end
+
         BackendData.MouseX, BackendData.MouseY = nil, nil
     end)
 end
@@ -312,11 +371,13 @@ function ImGui_ImplRoblox_NewFrame()
     io.DeltaTime = (current_time > BackendData.Time) and (current_time - BackendData.Time) or (1.0 / 60.0)
     BackendData.Time = current_time
 
-    local m = UserInputService:GetMouseLocation()
-    if m.X ~= BackendData.MouseX or m.Y ~= BackendData.MouseY then
-        BackendData.MouseX, BackendData.MouseY = m.X, m.Y
-        io:AddMouseSourceEvent(ImGuiMouseSource.Mouse)
-        io:AddMousePosEvent(m.X * BackendData.Scale, m.Y * BackendData.Scale)
+    if not BackendData.TouchInput then
+        local m = UserInputService:GetMouseLocation()
+        if m.X ~= BackendData.MouseX or m.Y ~= BackendData.MouseY then
+            BackendData.MouseX, BackendData.MouseY = m.X, m.Y
+            io:AddMouseSourceEvent(ImGuiMouseSource.Mouse)
+            io:AddMousePosEvent(m.X * BackendData.Scale, m.Y * BackendData.Scale)
+        end
     end
 
     local proxy = BackendData.Proxy
