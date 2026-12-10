@@ -6,10 +6,10 @@ S1X is a Luau interface library for Roblox with a familiar immediate-mode workfl
 
 - Draggable, responsive windows with desktop and touch input
 - Tabs, sections, labels, paragraphs, buttons, toggles, sliders, dropdowns, text inputs, keybinds, and color presets
-- Theme customization and a small built-in icon registry
+- Theme customization and a built-in icon registry
 - FPS, ping, and memory diagnostics
 - Explicit cleanup for connections and UI instances
-- Readable source modules and a generated executor bundle
+- Readable source modules and a generated single-file build
 
 S1X uses Roblox GUI instances as its rendering backend. Its API is inspired by Dear ImGui's immediate-mode workflow; it is not a source-compatible port of Dear ImGui's C++ API.
 
@@ -50,12 +50,12 @@ S1X/
 ```
 
 - `src/` contains the readable source modules.
-- `dist/S1X.lua` is the generated single-file bundle.
-- `loader.lua` downloads and executes the bundle.
+- `dist/S1X.lua` is the runtime entrypoint. It loads the source modules from GitHub.
+- `loader.lua` downloads and executes the runtime entrypoint.
 - `example.lua` demonstrates the main API.
 - `examples/TrainingPanel.lua` demonstrates a practice settings panel.
 
-## Build
+## Build a standalone file
 
 Run from the repository root:
 
@@ -63,7 +63,7 @@ Run from the repository root:
 python tools/build.py
 ```
 
-The build script concatenates the source modules into `dist/S1X.lua`.
+The build script combines the source modules into a standalone `dist/S1X.lua` file. The committed runtime entrypoint is modular so source changes can be tested without manually rebuilding the loader.
 
 ## Documentation
 
