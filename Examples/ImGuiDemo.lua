@@ -52,9 +52,11 @@ local function extensionButton(name, label)
             if name == "ImPlot" then
                 module.CreateContext()
                 loadExtension("ImPlotDemo", module)
+                state.plotDemo = true
             elseif name == "ImPlot3D" then
                 module.CreateContext()
                 loadExtension("ImPlot3DDemo", module)
+                state.plot3DDemo = true
             elseif name == "ImNodes" then
                 module.CreateContext()
                 state.showNodes = true
@@ -70,10 +72,6 @@ local function extensionButton(name, label)
                     buffer.writeu8(state.memoryData, index, (index * 17) % 256)
                 end
                 state.showMemory = true
-            elseif name == "ImPlot" then
-                state.plotDemo = true
-            elseif name == "ImPlot3D" then
-                state.plot3DDemo = true
             end
         end
     end
