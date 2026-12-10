@@ -1,20 +1,7 @@
-# Icons
+# Icons and fonts
 
-S1X accepts built-in icon names, Unicode glyphs, and Roblox image assets.
+The old S1X icon registry belonged to the retained-mode UI and is no longer part of the active API. Dear ImGui renders text and symbols through its font atlas instead of assigning icons to tab objects.
 
-Register an image asset before creating a tab:
+The upstream bundle includes ProggyClean, ProggyTiny, ProggyForever, Cousine, DroidSans, Karla and Roboto. See [the upstream font notes](../vendor/imgui-luau/README.md).
 
-```lua
-S1X.Icons.Register("custom", "rbxassetid://1234567890")
-local tab = window:AddTab("Custom", "custom")
-```
-
-Useful icon catalogs:
-
-- [Lucide](https://lucide.dev/icons/)
-- [Iconsax](https://app.iconsax.io/)
-- [Font Awesome](https://fontawesome.com/icons/)
-- [Iconify](https://icon-sets.iconify.design/)
-- [Heroicons](https://heroicons.com/)
-
-Upload or use assets through Roblox and register their asset IDs. Review the license for each icon pack before redistributing artwork with S1X.
+For custom icon sets, use a font that contains the required glyphs and integrate it with Dear ImGui's font atlas. Check the font's license before distributing it with a project.
