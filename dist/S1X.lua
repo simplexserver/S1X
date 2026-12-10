@@ -1,4 +1,4 @@
-local BUILD = "0.3.1"
+local BUILD = "0.4.0"
 
 local mirrors = {
     "https://cdn.jsdelivr.net/gh/simplexserver/S1X@main/",
@@ -83,7 +83,7 @@ local core = execute(
 )
 
 local createS1X = execute(
-    "src/S1X.lua",
+    "ImGui/Adapter/S1X.lua",
     "S1X/" .. BUILD .. "/Adapter.lua",
     1000
 )
