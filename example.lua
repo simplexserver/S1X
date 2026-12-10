@@ -1,53 +1,52 @@
-local S1X = loadstring(game:HttpGet("https://raw.githubusercontent.com/simplexserver/S1X/main/loader.lua"))()
+local S1X = loadstring(game:HttpGet(
+    "https://raw.githubusercontent.com/simplexserver/S1X/main/loader.lua"
+))()
 
-local window = S1X.CreateWindow({
-    Title = "S1X"
+local ui = S1X.Init({
+    Docking = true,
+    KeyboardNavigation = true,
+    TextProxy = true,
+    RenderScale = 1
 })
 
-local overview = window:AddTab("Overview", "home")
-local general = overview:AddSection("General")
+local ImGui = S1X.ImGui
+local state = {
+    enabled = true,
+    speed = 5,
+    count = 0,
+    showDemo = false
+}
 
-general:AddParagraph("S1X interface", "A compact Luau UI layer with a familiar immediate-mode workflow and a native Roblox rendering backend.")
-general:AddToggle("Example toggle", true, function(value)
-    window:Notify("Example", value and "Enabled" or "Disabled")
-end, "example_toggle")
-general:AddSlider("Example value", 0, 100, 35, function(value)
-    print("Example value", value)
-end, 1, "example_value")
-general:AddDropdown("Display mode", {"Compact", "Comfortable", "Expanded"}, "Comfortable", function(value)
-    print("Display mode", value)
-end)
-general:AddInput("Profile name", "Default", function(value)
-    print("Profile name", value)
-end, "Enter a name")
-general:AddColorPicker("Accent color", S1X.Theme.Accent, function(value)
-    print("Accent color", value)
-end)
-general:AddKeybind("Toggle window", Enum.KeyCode.RightShift, function(key, pressed)
-    if pressed then
-        window:Toggle()
+ui:Start(function()
+    local open, visible = ImGui.Begin("S1X | Dear ImGui")
+
+    if visible then
+        ImGui.Text("Immediate-mode UI running in Roblox")
+        ImGui.Separator()
+
+        if ImGui.Button("Increment") then
+            state.count += 1
+        end
+
+        ImGui.SameLine()
+        ImGui.Text("Count: %d", state.count)
+
+        local pressed, enabled = ImGui.Checkbox("Enabled", state.enabled)
+        if pressed then
+            state.enabled = enabled
+        end
+
+        state.speed = ImGui.SliderFloat("Speed", state.speed, 1, 20)
+
+        local demoPressed, showDemo = ImGui.Checkbox("Show Dear ImGui demo", state.showDemo)
+        if demoPressed then
+            state.showDemo = showDemo
+        end
     end
-end)
-general:AddButton("Show notification", function()
-    window:Notify("S1X", "The interface is running.")
-end)
 
-general:AddDivider()
-general:AddLabel("Use the tabs to organize your own features.")
+    ImGui.End()
 
-local diagnosticsTab = window:AddTab("Diagnostics", "activity")
-local diagnosticsSection = diagnosticsTab:AddSection("Runtime")
-S1X.Diagnostics.Attach(diagnosticsSection)
-
-diagnosticsSection:AddButton("Print current config", function()
-    for key, value in pairs(window:GetConfig()) do
-        print(key, value)
+    if state.showDemo then
+        ImGui.ShowDemoWindow()
     end
-end)
-
-local settingsTab = window:AddTab("Settings", "settings")
-local settingsSection = settingsTab:AddSection("Interface")
-
-settingsSection:AddButton("Close S1X", function()
-    window:Destroy()
 end)
