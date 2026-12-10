@@ -30,14 +30,19 @@ UIS.TouchStarted:Fire(touch, false)
 local x, y = stepAndRead()
 assert(x == 100 and y == 50, string.format("touch start mapped to %.1f, %.1f", x, y))
 
+-- Dear ImGui trickles touch-down before subsequent pointer movement.
+stepAndRead()
+
 touch.Position = Vector3.new(101, 55, 0)
 UIS.TouchMoved:Fire(touch, false)
-print("TOUCH MOVE DEBUG", backend.TouchInput == touch, touch.Position.X, backend.MouseX, backend.MouseY)
 x, y = stepAndRead()
 assert(x == 121 and y == 60, string.format("touch move mapped to %.1f, %.1f", x, y))
 
-UIS.TouchEnded:Fire(touch, false)
 UIS:SetMouseLocation(Vector2.new(130, 70))
+UIS.TouchEnded:Fire(touch, false)
+-- Flush the touch release and the subsequent mouse-position event.
+stepAndRead()
+stepAndRead()
 x, y = stepAndRead()
 assert(x == 120 and y == 65, string.format("mouse mapped to %.1f, %.1f", x, y))
 
