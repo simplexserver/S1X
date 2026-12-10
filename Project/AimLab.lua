@@ -24,12 +24,12 @@ local config = {
     wallCheck = true,
     teamCheck = false,
     autoTeam = false,
-    markers = true,
+    espEnabled = true,
     tracerMode = 1,
     showFPS = true,
     showPing = true,
     renderRate = 60,
-    markerColor = { 1.0, 0.22, 0.22, 1.0 }
+    espColor = { 1.0, 0.22, 0.22, 1.0 }
 }
 
 local targetParts = { "Head", "Chest", "Head + Chest" }
@@ -39,6 +39,8 @@ local status = "Ready"
 local frameCount = 0
 local lastFPSUpdate = os.clock()
 local fps = 0
+local ping = "--"
+local lastPingUpdate = 0
 
 local function checkbox(label, key)
     local changed, value = ImGui.Checkbox(label, config[key])
@@ -62,7 +64,7 @@ local function resetConfig()
     config.showFPS = true
     config.showPing = true
     config.renderRate = 60
-    config.markerColor = { 1.0, 0.22, 0.22, 1.0 }
+    config.espColor = { 1.0, 0.22, 0.22, 1.0 }
     status = "Defaults restored"
 end
 
@@ -84,6 +86,18 @@ ui:Start(function()
         fps = frameCount
         frameCount = 0
         lastFPSUpdate = now
+    end
+
+    if now - lastPingUpdate >= 0.5 then
+        local ok, value = pcall(function()
+            local stats = game:GetService("Stats")
+            local network = stats.Network
+            local serverToClient = network.ServerToClientPing:GetValue()
+            local clientToServer = network.ClientToServerPing:GetValue()
+            return math.floor(((serverToClient + clientToServer) * 0.5) * 1000 + 0.5)
+        end)
+        ping = ok and tostring(value) or "--"
+        lastPingUpdate = now
     end
 
     local open, visible = ImGui.Begin("S1X | Aim Lab")
@@ -120,9 +134,9 @@ ui:Start(function()
             if ImGui.BeginTabItem("Visuals") then
                 ImGui.Text("OVERLAY OPTIONS")
                 ImGui.Separator()
-                checkbox("Show markers", "markers")
+                checkbox("ESP enabled", "espEnabled")
                 config.tracerMode = ImGui.Combo("Tracer origin", config.tracerMode, tracerModes, #tracerModes)
-                ImGui.ColorEdit4("Marker colour", config.markerColor)
+                ImGui.ColorEdit4("ESP colour", config.espColor)
 
                 ImGui.Spacing()
                 checkbox("Show FPS", "showFPS")
@@ -170,7 +184,12 @@ ui:Start(function()
             if ImGui.BeginTabItem("Performance") then
                 ImGui.Text("LIVE UI STATS")
                 ImGui.Separator()
-                ImGui.Text("Frame rate: %d FPS", fps)
+                if config.showFPS then
+                    ImGui.Text("Frame rate: %d FPS", fps)
+                end
+                if config.showPing then
+                    ImGui.Text("Ping: %sms", ping)
+                end
 
                 local renderRate = ImGui.SliderInt("Render rate", config.renderRate, 15, 60)
                 if renderRate ~= config.renderRate then
