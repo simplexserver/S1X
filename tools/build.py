@@ -3,13 +3,13 @@ import os
 import subprocess
 import sys
 
-ROOT = Path(__file__).resolve().parents[1]
-UPSTREAM = ROOT / "vendor" / "imgui-luau"
+ROOT = Path(__file__).resolve().parents[2]
+UPSTREAM = ROOT / "ImGui" / "Core"
 BUNDLE = UPSTREAM / "build" / "ImGui.luau"
 OUTPUT = ROOT / "dist" / "ImGui.lua"
 
 if not (UPSTREAM / "tools" / "bundle.py").is_file():
-    raise SystemExit("Missing vendor/imgui-luau. Run the S1X vendor workflow first.")
+    raise SystemExit("Missing ImGui/Core source files.")
 
 environment = os.environ.copy()
 environment.setdefault("IMGUI_BUNDLE_STRICT", "1")
