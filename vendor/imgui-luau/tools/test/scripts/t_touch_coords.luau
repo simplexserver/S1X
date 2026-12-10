@@ -32,6 +32,7 @@ assert(x == 100 and y == 50, string.format("touch start mapped to %.1f, %.1f", x
 
 touch.Position = Vector3.new(101, 55, 0)
 UIS.TouchMoved:Fire(touch, false)
+print("TOUCH MOVE DEBUG", backend.TouchInput == touch, touch.Position.X, backend.MouseX, backend.MouseY)
 x, y = stepAndRead()
 assert(x == 121 and y == 60, string.format("touch move mapped to %.1f, %.1f", x, y))
 
