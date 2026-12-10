@@ -1,4 +1,4 @@
-local BUILD = "0.3.0"
+local BUILD = "0.3.1"
 
 local mirrors = {
     "https://cdn.jsdelivr.net/gh/simplexserver/S1X@main/",
