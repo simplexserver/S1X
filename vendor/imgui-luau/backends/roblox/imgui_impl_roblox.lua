@@ -385,9 +385,12 @@ function ImGui_ImplRoblox_NewFrame()
     local proxy = BackendData.Proxy
     local g = ImGui.GetCurrentContext()
     local focused_box = proxy and UserInputService:GetFocusedTextBox()
-    -- key: the active item (InputText), else the focused window (custom widgets setting PlatformImeData.WantTextInput)
+    -- A focused window alone must not summon the mobile keyboard. On touch devices,
+    -- only an actively edited item (e.g. InputText) may claim the text proxy.
     local proxy_key = g.ActiveId
-    if proxy_key == 0 and g.NavWindow then proxy_key = g.NavWindow.ID end
+    if proxy_key == 0 and g.NavWindow and not BackendData.TouchEnabled then
+        proxy_key = g.NavWindow.ID
+    end
     if proxy_key ~= BackendData.ProxyActiveId then BackendData.ProxyLostId = nil end -- (a "don't recapture" never outlives its field)
     if not proxy then
     elseif io.WantTextInput and proxy_key ~= 0 then
