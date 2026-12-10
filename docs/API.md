@@ -1,18 +1,14 @@
-# S1X API
+# S1X Custom ImGui API
 
-S1X exposes Dear ImGui's Luau API through a small Roblox renderer and lifecycle adapter.
+S1X exposes the full public Dear ImGui Luau API through a Roblox renderer and lifecycle adapter.
 
-## Load
+## Initialize
 
 ~~~lua
 local S1X = loadstring(game:HttpGet(
     "https://raw.githubusercontent.com/simplexserver/S1X/main/loader.lua"
 ))()
-~~~
 
-## Initialize
-
-~~~lua
 local ui = S1X.Init({
     Parent = nil,
     RenderScale = 1,
@@ -25,57 +21,68 @@ local ui = S1X.Init({
     MobileTextProxy = nil,
     AutoWindowLayout = true
 })
+
+local ImGui = S1X.ImGui
 ~~~
+
+S1X.ImGui exposes the Dear ImGui API. S1X.Core exposes the complete core module table, including ImVec2, ImVec4, flags, enums, helpers and the Roblox renderer.
 
 Parent defaults to the local player's PlayerGui. RenderScale defaults to 1. Renderer options are forwarded to the Roblox backend.
 
-TextProxy = true enables native text entry when an ImGui text field is active. It works on desktop and touch devices. On mobile, the backend keeps its transparent TextBox focus target inside the screen so the OS keyboard can open. MobileTextProxy can override the TextProxy value on touch devices.
+TextProxy = true enables native text entry for active ImGui text fields on desktop and mobile. MobileTextProxy can override this setting on touch devices.
 
-Automatic window layout is enabled by default. The first window is centered and sized from the renderer's display surface. Set AutoWindowLayout = false to handle the initial position and size yourself.
+Automatic window layout is enabled by default. The first window is centered and sized from the renderer's display surface. Set AutoWindowLayout = false to handle its initial position and size yourself.
 
-## Frame loop
+## Lifecycle
 
 ~~~lua
-local ImGui = S1X.ImGui
-local profileName = ImGui.NewTextBuffer("Default", 48)
-local enabled = true
-local strength = 5
-
 ui:Start(function()
     local open, visible = ImGui.Begin("S1X | Settings")
-
     if visible then
-        ImGui.InputText("Profile", profileName, 48)
-
-        local changed
-        changed, enabled = ImGui.Checkbox("Enabled", enabled)
-        strength = ImGui.SliderFloat("Strength", strength, 0, 10)
-
-        if ImGui.Button("Print profile") then
-            print(ImGui.TextBufferToString(profileName), enabled, strength)
-        end
+        ImGui.Text("Hello from S1X")
     end
-
     ImGui.End()
 end)
 ~~~
 
-The callback is called each frame. Keep UI state outside the callback and pass the current values into widgets on every frame.
-
-## Lifecycle methods
-
 | Method | Description |
 | --- | --- |
-| S1X.Init(options) | Creates the ImGui context and initializes the Roblox renderer. |
+| S1X.Init(options) | Creates the ImGui context and initializes the renderer. |
 | ui:Start(callback) | Starts automatic frame rendering. |
 | ui:Step(callback) | Draws one frame. |
 | ui:Stop() | Disconnects automatic rendering. |
 | ui:GetStats() | Returns renderer statistics. |
-| ui:Destroy() | Disconnects rendering and releases the backend and context. |
+| ui:Destroy() | Releases the renderer and context. |
 
-## Dear ImGui calls
+## Extensions
 
-Use the raw API through S1X.ImGui.
+S1X.LoadExtension(name, ...) fetches and initializes an extension module with the S1X core table as its first argument. Modules are cached when executor file APIs are available.
+
+| Name | Module |
+| --- | --- |
+| ImCurveEdit | Curve editor |
+| ImGradient | Gradient editor |
+| MemoryEditor | Hex and memory editor |
+| TextEditor | Syntax-highlighting text editor |
+| ImGuizmo | 3D transform gizmos |
+| ImNodes | Node editor |
+| ImPlot | 2D plotting |
+| ImPlotDemo | ImPlot demo module; pass the ImPlot module as the second argument |
+| ImPlot3D | 3D plotting |
+| ImPlot3DDemo | ImPlot3D demo module; pass the ImPlot3D module as the second argument |
+| ImSequencer | Timeline and sequencer editor |
+
+Example:
+
+~~~lua
+local ImPlot = S1X.LoadExtension("ImPlot")
+ImPlot.CreateContext()
+S1X.LoadExtension("ImPlotDemo", ImPlot)
+~~~
+
+## Full API
+
+Use the raw API through S1X.ImGui. Common groups include:
 
 - Windows and layout: Begin, End, BeginChild, EndChild, SameLine, Separator, Spacing
 - Widgets: Button, Checkbox, RadioButton, SliderFloat, SliderInt, DragFloat, InputText, Combo, ColorEdit4
@@ -86,14 +93,14 @@ Use the raw API through S1X.ImGui.
 
 Text buffers can be created with ImGui.NewTextBuffer(initialText, capacity) and read with ImGui.TextBufferToString(buffer).
 
-Luau out-parameters are returned as values. For example:
+Combo indices are zero-based. Luau pointer-style outputs are returned as values. For example:
 
 ~~~lua
-local changed, value = ImGui.Checkbox("Enabled", enabled)
-local value = ImGui.SliderFloat("Strength", strength, 0, 10)
+local changed, enabled = ImGui.Checkbox("Enabled", enabled)
+value = ImGui.SliderFloat("Value", value, 0, 100)
 ~~~
 
-Combo indices are zero-based. For a full reference, see vendor/imgui-luau/README.md and vendor/imgui-luau/imgui_demo.lua.
+The full interactive API reference is available through Examples/ImGuiDemo.lua and ImGui.ShowDemoWindow().
 
 ## Renderer
 
