@@ -1,77 +1,93 @@
 # S1X
 
-S1X is a Luau interface library for Roblox with a familiar immediate-mode workflow, a native Roblox GUI renderer, reusable controls, icon handling, and runtime diagnostics.
+S1X is a Luau implementation of Dear ImGui for Roblox. It uses the Dear ImGui immediate-mode API and the Roblox EditableImage renderer from the upstream 4DBug/imgui-luau project.
 
-## Features
+This is not the old retained-mode S1X interface with a different theme. UI is declared every frame with Dear ImGui calls such as Begin, Button, Checkbox, SliderFloat, BeginTable and End.
 
-- Draggable, responsive windows with desktop and touch input
-- Tabs, sections, labels, paragraphs, buttons, toggles, sliders, dropdowns, text inputs, keybinds, and color presets
-- Theme customization and a built-in icon registry
-- FPS, ping, and memory diagnostics
-- Explicit cleanup for connections and UI instances
-- Readable source modules and a generated single-file build
+## Load
 
-S1X uses Roblox GUI instances as its rendering backend. Its API is inspired by Dear ImGui's immediate-mode workflow; it is not a source-compatible port of Dear ImGui's C++ API.
+~~~lua
+local S1X = loadstring(game:HttpGet(
+    "https://raw.githubusercontent.com/simplexserver/S1X/main/loader.lua"
+))()
 
-## Quick start
-
-```lua
-local S1X = loadstring(game:HttpGet("https://raw.githubusercontent.com/simplexserver/S1X/main/loader.lua"))()
-
-local window = S1X.CreateWindow({
-    Title = "S1X"
+local ui = S1X.Init({
+    Docking = true,
+    KeyboardNavigation = true,
+    TextProxy = true,
+    RenderScale = 1
 })
 
-local tab = window:AddTab("Main", "home")
-local section = tab:AddSection("Controls")
+local ImGui = S1X.ImGui
+local state = {
+    enabled = true,
+    speed = 5,
+    count = 0
+}
 
-section:AddToggle("Enabled", true, function(value)
-    print("Enabled:", value)
+ui:Start(function()
+    local open, visible = ImGui.Begin("S1X | Dear ImGui")
+
+    if visible then
+        ImGui.Text("Immediate-mode UI running in Roblox")
+
+        if ImGui.Button("Increment") then
+            state.count += 1
+        end
+
+        ImGui.SameLine()
+        ImGui.Text("Count: %d", state.count)
+
+        local pressed, enabled = ImGui.Checkbox("Enabled", state.enabled)
+        if pressed then
+            state.enabled = enabled
+        end
+
+        state.speed = ImGui.SliderFloat("Speed", state.speed, 1, 20)
+        ImGui.Separator()
+        ImGui.Text("S1X uses Dear ImGui's draw list and widget system.")
+    end
+
+    ImGui.End()
 end)
+~~~
 
-section:AddButton("Notify", function()
-    window:Notify("S1X", "The interface is running.")
-end)
-```
+Open the full built-in reference window with ImGui.ShowDemoWindow() inside the render callback. It demonstrates the available widgets, tables, docking, popups, styling and custom drawing.
 
-## Repository layout
+## Lifecycle
 
-```text
-S1X/
-  src/
-    UI/
-    Features/
-  dist/
-  examples/
-  docs/
-  tools/
-  loader.lua
-  example.lua
-```
+S1X.Init(options) creates the ImGui context and initializes the Roblox renderer. It returns an instance with:
 
-- `src/` contains the readable source modules.
-- `dist/S1X.lua` is the runtime entrypoint. It loads the source modules from GitHub.
-- `loader.lua` downloads and executes the runtime entrypoint.
-- `example.lua` demonstrates the main API.
-- `examples/TrainingPanel.lua` demonstrates a practice settings panel.
+| Method | Purpose |
+| --- | --- |
+| Start(drawCallback) | Runs the immediate-mode draw callback each frame. |
+| Step(drawCallback) | Renders one frame manually. |
+| Stop() | Disconnects the automatic frame loop. |
+| GetStats() | Returns renderer resource and frame statistics. |
+| Destroy() | Disconnects the loop and releases the renderer and context. |
 
-## Build a standalone file
+The raw API is available at S1X.ImGui. Renderer controls are exposed at S1X.Renderer. Vector constructors and common flag tables are also available on S1X.
 
-Run from the repository root:
+## Runtime requirements
 
-```bash
-python tools/build.py
-```
+The Roblox backend renders Dear ImGui draw data into EditableImage tiles. Roblox disables these APIs in published experiences by default. The experience owner must enable **Allow Mesh / Image APIs** in Studio or **Enable Mesh / Image APIs** in Creator Dashboard settings. S1X does not bypass that Roblox permission.
 
-The build script combines the source modules into a standalone `dist/S1X.lua` file. The committed runtime entrypoint is modular so source changes can be tested without manually rebuilding the loader.
+The backend currently wires mouse and keyboard input. Touch and gamepad input are not implemented in this upstream backend. EditableImage updates also have Roblox-side rate and memory constraints, so rendering cost depends on how much of the interface changes.
 
-## Documentation
+For a Roblox experience you own, the library is best suited to developer tools, inspectors, debug panels and in-game editors. The executor bootstrap is only a delivery convenience; it does not remove experience permissions or guarantee compatibility with every game or executor.
 
-- [API reference](docs/API.md)
-- [Runtime notes](docs/EXECUTORS.md)
-- [Icons](docs/ICONS.md)
-- [Legacy source notes](docs/LEGACY_NOTES.md)
+## Build from source
 
-## Development status
+The upstream source is pinned under vendor/imgui-luau. Run:
 
-S1X is an early development build. Test it in your target Roblox client and executor before depending on it. Executor APIs differ, so hidden GUI behavior and HTTP support may vary between environments.
+~~~bash
+python3 tools/build.py
+~~~
+
+The build requires the Luau CLI on PATH. It produces dist/ImGui.lua, the bundled Roblox implementation used by the loader. The upstream source, renderer, fonts, examples, tests and documentation remain in vendor/imgui-luau.
+
+## Upstream
+
+S1X vendors 4DBug/imgui-luau at commit 6e9790bf2a00a8b829d36a499bf83d8358221bec. It is a Luau port of Dear ImGui's docking branch, following upstream function by function. See docs/THIRD_PARTY_NOTICES.md for attribution and license details.
+
+S1X's loader and lifecycle adapter are maintained in this repository. Dear ImGui and the Luau port remain credited to their respective authors.
