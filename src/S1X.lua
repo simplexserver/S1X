@@ -4,6 +4,7 @@ return function(G)
     local ImGui = assert(G.ImGui, "S1X core is missing ImGui")
     local Renderer = assert(G.ImGui_ImplRoblox, "S1X core is missing the Roblox renderer")
     local RunService = game:GetService("RunService")
+    local UserInputService = game:GetService("UserInputService")
     local active = false
 
     local S1X = {
@@ -19,7 +20,9 @@ return function(G)
         ImGuiWindowFlags = G.ImGuiWindowFlags,
         ImGuiTableFlags = G.ImGuiTableFlags,
         ImGuiTabBarFlags = G.ImGuiTabBarFlags,
-        ImGuiTabItemFlags = G.ImGuiTabItemFlags
+        ImGuiTabItemFlags = G.ImGuiTabItemFlags,
+        ImGuiCond = G.ImGuiCond,
+        TouchEnabled = UserInputService.TouchEnabled
     }
 
     function S1X.Init(options)
@@ -68,8 +71,49 @@ return function(G)
             ImGui = ImGui,
             Renderer = Renderer,
             Destroyed = false,
-            Connection = nil
+            Connection = nil,
+            InitialLayoutPending = options.AutoWindowLayout ~= false
         }
+
+        local renderScale = options.RenderScale or 1
+
+        local function applyInitialWindowLayout()
+            if not instance.InitialLayoutPending then
+                return
+            end
+
+            local camera = workspace.CurrentCamera
+            if not camera then
+                return
+            end
+
+            local viewport = camera.ViewportSize
+            if viewport.X <= 0 or viewport.Y <= 0 then
+                return
+            end
+
+            local touch = UserInputService.TouchEnabled
+            local widthRatio = touch and 0.92 or 0.78
+            local heightRatio = touch and 0.82 or 0.78
+            local maxWidth = touch and 760 or 980
+            local maxHeight = touch and 900 or 820
+            local width = math.min(viewport.X * widthRatio, maxWidth)
+            local height = math.min(viewport.Y * heightRatio, maxHeight)
+            width = math.min(width, math.max(180, viewport.X - 24))
+            height = math.min(height, math.max(180, viewport.Y - 24))
+
+            ImGui.SetNextWindowPos(
+                G.ImVec2(viewport.X * renderScale * 0.5, viewport.Y * renderScale * 0.5),
+                G.ImGuiCond.Once,
+                G.ImVec2(0.5, 0.5)
+            )
+            ImGui.SetNextWindowSize(
+                G.ImVec2(width * renderScale, height * renderScale),
+                G.ImGuiCond.Once
+            )
+
+            instance.InitialLayoutPending = false
+        end
 
         active = true
 
@@ -79,6 +123,7 @@ return function(G)
 
             Renderer.NewFrame()
             ImGui.NewFrame()
+            applyInitialWindowLayout()
             draw(ImGui, S1X)
             ImGui.Render()
             Renderer.RenderDrawData(ImGui.GetDrawData())
