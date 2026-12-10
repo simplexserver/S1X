@@ -6,7 +6,8 @@ local ui = S1X.Init({
     Docking = true,
     KeyboardNavigation = true,
     TextProxy = true,
-    RenderScale = 1
+    RenderScale = 1,
+    AutoWindowLayout = true
 })
 
 local ImGui = S1X.ImGui
