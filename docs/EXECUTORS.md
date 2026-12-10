@@ -6,6 +6,8 @@ This is not a promise of compatibility with every executor. The selected rendere
 
 The default renderer parent is the local player's PlayerGui. No executor-only Drawing API or hidden GUI parent is required by the adapter.
 
-The upstream backend currently provides mouse and keyboard input. Touch and gamepad input are not wired up. Text input can use the optional hidden TextBox proxy through S1X.Init({TextProxy = true}).
+S1X supports mouse, keyboard and single-finger touch input. Multi-touch gestures and gamepad navigation are not implemented. The hidden TextBox text proxy is disabled on touch devices by default to prevent an unsolicited mobile keyboard. Set `MobileTextProxy = true` only when native iOS/Android text entry is needed; on desktop, `TextProxy = true` enables the proxy for alternate keyboard layouts and clipboard support.
+
+The first application window and the built-in demo window are centered and sized against the renderer's actual display surface. Both remain movable and resizable after their initial layout.
 
 For development in an experience you own, enable the required API and test with the bundled demo. For a regular Studio project, install the source as a ModuleScript and follow the upstream integration guide rather than using the executor loader.
