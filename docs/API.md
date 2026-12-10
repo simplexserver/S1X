@@ -1,6 +1,6 @@
 # S1X API
 
-S1X exposes Dear ImGui's immediate-mode API through a small Roblox lifecycle adapter.
+S1X exposes Dear ImGui's Luau API through a small Roblox renderer and lifecycle adapter.
 
 ## Load
 
@@ -21,27 +21,38 @@ local ui = S1X.Init({
     RedrawBudget = 0,
     Docking = true,
     KeyboardNavigation = true,
-    TextProxy = false,
-    MobileTextProxy = false,
+    TextProxy = true,
+    MobileTextProxy = nil,
     AutoWindowLayout = true
 })
 ~~~
 
-Parent defaults to the local player's PlayerGui. RenderScale defaults to 1. Optional renderer settings are forwarded to the upstream Roblox backend. TextProxy is off by default; enable it on desktop for native keyboard-layout and clipboard support. On touch devices, use MobileTextProxy = true to explicitly allow the iOS/Android keyboard when an ImGui text field is active.
+Parent defaults to the local player's PlayerGui. RenderScale defaults to 1. Renderer options are forwarded to the Roblox backend.
+
+TextProxy = true enables native text entry when an ImGui text field is active. It works on desktop and touch devices. On mobile, the backend keeps its transparent TextBox focus target inside the screen so the OS keyboard can open. MobileTextProxy can override the TextProxy value on touch devices.
+
+Automatic window layout is enabled by default. The first window is centered and sized from the renderer's display surface. Set AutoWindowLayout = false to handle the initial position and size yourself.
 
 ## Frame loop
 
 ~~~lua
 local ImGui = S1X.ImGui
+local profileName = ImGui.NewTextBuffer("Default", 48)
+local enabled = true
+local strength = 5
 
 ui:Start(function()
-    local open, visible = ImGui.Begin("Window")
+    local open, visible = ImGui.Begin("S1X | Settings")
 
     if visible then
-        ImGui.Text("Hello from S1X")
+        ImGui.InputText("Profile", profileName, 48)
 
-        if ImGui.Button("Save") then
-            print("Saved")
+        local changed
+        changed, enabled = ImGui.Checkbox("Enabled", enabled)
+        strength = ImGui.SliderFloat("Strength", strength, 0, 10)
+
+        if ImGui.Button("Print profile") then
+            print(ImGui.TextBufferToString(profileName), enabled, strength)
         end
     end
 
@@ -49,7 +60,7 @@ ui:Start(function()
 end)
 ~~~
 
-Start connects the callback to RunService.Stepped. Use ui:Stop() to pause it and ui:Start(callback) to resume. Call ui:Step(callback) when managing the frame loop yourself.
+The callback is called each frame. Keep UI state outside the callback and pass the current values into widgets on every frame.
 
 ## Lifecycle methods
 
@@ -62,28 +73,28 @@ Start connects the callback to RunService.Stepped. Use ui:Stop() to pause it and
 | ui:GetStats() | Returns renderer statistics. |
 | ui:Destroy() | Disconnects rendering and releases the backend and context. |
 
-## Dear ImGui API
+## Dear ImGui calls
 
-Use the raw table exposed as S1X.ImGui. The API is the Luau port of Dear ImGui, not the former CreateWindow / AddTab / AddSection API.
+Use the raw API through S1X.ImGui.
 
-Common calls include:
-
-- Layout and windows: Begin, End, BeginChild, EndChild, SameLine, Separator, Spacing, Dummy
-- Widgets: Button, SmallButton, Checkbox, RadioButton, SliderFloat, SliderInt, DragFloat, InputText, Combo, ColorEdit4
+- Windows and layout: Begin, End, BeginChild, EndChild, SameLine, Separator, Spacing
+- Widgets: Button, Checkbox, RadioButton, SliderFloat, SliderInt, DragFloat, InputText, Combo, ColorEdit4
 - Menus and popups: BeginMenuBar, BeginMenu, MenuItem, OpenPopup, BeginPopup, EndPopup
 - Tables and tabs: BeginTable, TableNextRow, TableNextColumn, TableSetupColumn, BeginTabBar, BeginTabItem
 - Drawing: GetWindowDrawList, GetForegroundDrawList, ImVec2, IM_COL32
-- Debugging: ShowDemoWindow, ShowMetricsWindow, ShowStyleEditor
+- Debug tools: ShowDemoWindow, ShowMetricsWindow, ShowStyleEditor
 
-The port follows the upstream API closely. Luau out-parameters are returned as values: for example, pressed, value = ImGui.Checkbox(label, value), while value, changed = ImGui.SliderFloat(label, value, min, max). Combo indices are 0-based. See vendor/imgui-luau/README.md and vendor/imgui-luau/imgui_demo.lua for the full reference.
+Text buffers can be created with ImGui.NewTextBuffer(initialText, capacity) and read with ImGui.TextBufferToString(buffer).
+
+Luau out-parameters are returned as values. For example:
+
+~~~lua
+local changed, value = ImGui.Checkbox("Enabled", enabled)
+local value = ImGui.SliderFloat("Strength", strength, 0, 10)
+~~~
+
+Combo indices are zero-based. For a full reference, see vendor/imgui-luau/README.md and vendor/imgui-luau/imgui_demo.lua.
 
 ## Renderer
 
-The raw Roblox renderer is available as S1X.Renderer. It includes Init, Shutdown, NewFrame, RenderDrawData, SetRenderRate, SetRedrawBudget, SetTextProxy, GetStats and additional tuning methods.
-
-
-## Automatic first-window layout
-
-Automatic layout is enabled by default. Before the first window in the render callback, S1X centers it and chooses a size from the renderer's actual display surface (the same dimensions Dear ImGui uses for drawing and pointer input). Touch devices receive a screen-relative layout. The built-in demo window uses the same responsive, centered approach. This is applied once, so users can move and resize windows afterward.
-
-Set `AutoWindowLayout = false` in `S1X.Init` to control your first window's position and size yourself.
+The raw renderer is available as S1X.Renderer. It includes Init, Shutdown, NewFrame, RenderDrawData, SetRenderRate, SetBusyRenderRate, SetRedrawBudget, SetTextProxy and GetStats.
