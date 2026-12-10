@@ -14,7 +14,6 @@ local S1X = loadstring(game:HttpGet(
 local ui = S1X.Init({
     Docking = true,
     KeyboardNavigation = true,
-    TextProxy = true,
     RenderScale = 1,
     AutoWindowLayout = true
 })
@@ -71,9 +70,11 @@ The raw API is available at S1X.ImGui. Renderer controls are exposed at S1X.Rend
 
 ## Mobile input and layout
 
-S1X maps a single active finger to Dear ImGui's pointer input. Taps activate controls, dragging moves windows and dragging within scrollable regions can scroll their contents. The first window is centered and sized from the current viewport; touch devices use a screen-relative layout. The window remains movable and resizable after its initial placement.
+S1X maps a single active finger to Dear ImGui's pointer input. Taps activate controls, dragging moves windows and dragging within scrollable regions can scroll their contents. The first window is centered and sized from the renderer's actual screen surface, so the layout follows the device's usable viewport instead of the camera's potentially different viewport. The built-in Dear ImGui demo is also centered and sized to fit.
 
 The backend uses Roblox TouchStarted, TouchMoved and TouchEnded events. Only one finger is used as the ImGui pointer at a time. Multi-touch gestures, pinch zoom and gamepad navigation are not implemented.
+
+The hidden TextBox used for native text entry is disabled on touch devices by default, so starting S1X or tapping controls will not open the iOS/Android keyboard. Set `MobileTextProxy = true` only when you want the native keyboard for ImGui text fields. On desktop, `TextProxy = true` enables the native text proxy for alternate keyboard layouts and clipboard support.
 
 ## Runtime requirements
 
