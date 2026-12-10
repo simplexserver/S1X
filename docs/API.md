@@ -1,74 +1,80 @@
 # S1X API
 
-S1X exposes a Luau UI API inspired by Dear ImGui's immediate-mode workflow. Roblox GUI instances provide the rendering backend. This is not a source-compatible port of Dear ImGui's C++ API.
+S1X exposes Dear ImGui's immediate-mode API through a small Roblox lifecycle adapter.
 
 ## Load
 
-```lua
-local S1X = loadstring(game:HttpGet("https://raw.githubusercontent.com/simplexserver/S1X/main/loader.lua"))()
-```
+~~~lua
+local S1X = loadstring(game:HttpGet(
+    "https://raw.githubusercontent.com/simplexserver/S1X/main/loader.lua"
+))()
+~~~
 
-## Window
+## Initialize
 
-```lua
-local window = S1X.CreateWindow({
-    Title = "My window",
-    Size = UDim2.fromOffset(690, 478),
-    Theme = S1X.Theme
+~~~lua
+local ui = S1X.Init({
+    Parent = nil,
+    RenderScale = 1,
+    RenderRate = 60,
+    BusyRenderRate = 0,
+    RedrawBudget = 0,
+    Docking = true,
+    KeyboardNavigation = true,
+    TextProxy = true
 })
-```
+~~~
+
+Parent defaults to the local player's PlayerGui. RenderScale defaults to 1. Optional renderer settings are forwarded to the upstream Roblox backend.
+
+## Frame loop
+
+~~~lua
+local ImGui = S1X.ImGui
+
+ui:Start(function()
+    local open, visible = ImGui.Begin("Window")
+
+    if visible then
+        ImGui.Text("Hello from S1X")
+
+        if ImGui.Button("Save") then
+            print("Saved")
+        end
+    end
+
+    ImGui.End()
+end)
+~~~
+
+Start connects the callback to RunService.Stepped. Use ui:Stop() to pause it and ui:Start(callback) to resume. Call ui:Step(callback) when managing the frame loop yourself.
+
+## Lifecycle methods
 
 | Method | Description |
 | --- | --- |
-| `AddTab(name, icon)` | Adds a page and returns a tab. |
-| `SetTitle(title)` | Changes the title. |
-| `SetVisible(boolean)` | Shows or hides the window. |
-| `Toggle()` | Toggles visibility. |
-| `GetConfig()` | Returns registered control values. |
-| `Notify(title, message, duration)` | Shows a notification. |
-| `Destroy()` | Disconnects events and removes the UI. |
+| S1X.Init(options) | Creates the ImGui context and initializes the Roblox renderer. |
+| ui:Start(callback) | Starts automatic frame rendering. |
+| ui:Step(callback) | Draws one frame. |
+| ui:Stop() | Disconnects automatic rendering. |
+| ui:GetStats() | Returns renderer statistics. |
+| ui:Destroy() | Disconnects rendering and releases the backend and context. |
 
-## Sections
+## Dear ImGui API
 
-```lua
-local tab = window:AddTab("General", "settings")
-local section = tab:AddSection("Main")
-```
+Use the raw table exposed as S1X.ImGui. The API is the Luau port of Dear ImGui, not the former CreateWindow / AddTab / AddSection API.
 
-| Method | Description |
-| --- | --- |
-| `AddLabel(text)` | Adds a label with Set, Get, and Destroy methods. |
-| `AddParagraph(title, content)` | Adds a heading and wrapped text. |
-| `AddDivider()` | Adds a divider. |
-| `AddSpacer(height)` | Adds vertical spacing. |
-| `AddButton(text, callback)` | Adds a button. |
-| `AddToggle(text, default, callback, id)` | Adds a boolean control. |
-| `AddSlider(text, min, max, default, callback, step, id)` | Adds a numeric slider. |
-| `AddDropdown(text, options, default, callback, id)` | Adds a cycling selection control. |
-| `AddInput(text, default, callback, placeholder, id)` | Adds a text input. |
-| `AddKeybind(text, default, callback, id)` | Adds a keyboard binding. |
-| `AddColorPicker(text, default, callback, id)` | Adds a preset color selector. |
+Common calls include:
 
-Stateful controls return `Get()` and `Set(value)` methods. Use colon syntax: `toggle:Set(false)`.
+- Layout and windows: Begin, End, BeginChild, EndChild, SameLine, Separator, Spacing, Dummy
+- Widgets: Button, SmallButton, Checkbox, RadioButton, SliderFloat, SliderInt, DragFloat, InputText, Combo, ColorEdit4
+- Menus and popups: BeginMenuBar, BeginMenu, MenuItem, OpenPopup, BeginPopup, EndPopup
+- Tables and tabs: BeginTable, TableNextRow, TableNextColumn, TableSetupColumn, BeginTabBar, BeginTabItem
+- Drawing: GetWindowDrawList, GetForegroundDrawList, ImVec2, IM_COL32
+- Debugging: ShowDemoWindow, ShowMetricsWindow, ShowStyleEditor
 
-## Diagnostics
+The port follows the upstream API closely. Luau out-parameters are returned as values: for example, pressed, value = ImGui.Checkbox(label, value), while value, changed = ImGui.SliderFloat(label, value, min, max). Combo indices are 0-based. See vendor/imgui-luau/README.md and vendor/imgui-luau/imgui_demo.lua for the full reference.
 
-```lua
-local diagnostics = S1X.Diagnostics.Attach(section)
-diagnostics:Stop()
-```
+## Renderer
 
-Diagnostics attach FPS, ping, and memory labels. The returned handle stops its update connection. Destroying the parent window also stops registered diagnostics.
-
-## Icons
-
-Tab icons accept a built-in name, a Unicode glyph, or an `rbxassetid://` image. Add aliases with:
-
-```lua
-S1X.Icons.Register("custom", "rbxassetid://123456789")
-local tab = window:AddTab("Custom", "custom")
-```
-
-## Theme
-
-Pass a theme table through `CreateWindow({Theme = theme})`. The default theme is available as `S1X.Theme`. Theme fields include `Background`, `Surface`, `SurfaceRaised`, `SurfaceHover`, `Border`, `Text`, `Muted`, `Accent`, `AccentSoft`, `Success`, `Danger`, `Warning`, and font values.
+The raw Roblox renderer is available as S1X.Renderer. It includes Init, Shutdown, NewFrame, RenderDrawData, SetRenderRate, SetRedrawBudget, SetTextProxy, GetStats and additional tuning methods.
