@@ -1,4 +1,4 @@
-name: Build S1X Dear ImGui and Touch Support
+name: Build S1X Custom ImGui
 
 concurrency:
   group: s1x-build-${{ github.ref }}
@@ -9,9 +9,7 @@ on:
     branches:
       - main
     paths:
-      - "vendor/imgui-luau/**"
-      - "src/S1X.lua"
-      - "tools/build.py"
+      - "ImGui/**"
       - "loader.lua"
       - "dist/S1X.lua"
       - "Project/**"
@@ -41,44 +39,48 @@ jobs:
           chmod +x luau/*
           echo "$PWD/luau" >> "$GITHUB_PATH"
 
-      - name: Build the pinned Dear ImGui source
+      - name: Build and compile S1X
         env:
           IMGUI_BUNDLE_STRICT: "1"
         run: |
-          python3 tools/build.py
+          python3 ImGui/Tools/build.py
           luau-compile --null dist/ImGui.lua
           luau-compile --null dist/S1X.lua
           luau-compile --null loader.lua
-          luau-compile --null src/S1X.lua
+          luau-compile --null ImGui/Adapter/S1X.lua
           luau-compile --null Project/AimLab.lua
           luau-compile --null Examples/WidgetPlayground.lua
           luau-compile --null Examples/ColorStudio.lua
+          luau-compile --null Examples/ImGuiDemo.lua
+          for file in ImGui/Extensions/*/*.lua; do
+            luau-compile --null "$file"
+          done
 
-      - name: Run upstream Roblox smoke tests
-        working-directory: vendor/imgui-luau
+      - name: Run Roblox renderer smoke tests
+        working-directory: ImGui/Core
         run: |
           python3 tools/test/run.py --main tools/test/scripts/t_readme.luau --frames 30 --quiet --roblox --timeout 300
           python3 tools/test/run.py --main tools/test/scripts/t_drag.luau --frames 60 --quiet --roblox --timeout 300
           python3 tools/test/run.py --main tools/test/scripts/t_widgets.luau --frames 60 --quiet --roblox --timeout 300
           python3 tools/test/run.py --main tools/test/scripts/t_touch_coords.luau --frames 12 --quiet --roblox --timeout 300
 
-      - name: Rebase, rebuild and commit compiled bundle
+      - name: Rebase, rebuild and publish bundle
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin main
           git restore dist/ImGui.lua
           git rebase origin/main
-          python3 tools/build.py
+          python3 ImGui/Tools/build.py
           luau-compile --null dist/ImGui.lua
-          python3 vendor/imgui-luau/tools/test/run.py --main vendor/imgui-luau/tools/test/scripts/t_readme.luau --frames 30 --quiet --roblox --timeout 300
-          python3 vendor/imgui-luau/tools/test/run.py --main vendor/imgui-luau/tools/test/scripts/t_drag.luau --frames 60 --quiet --roblox --timeout 300
-          python3 vendor/imgui-luau/tools/test/run.py --main vendor/imgui-luau/tools/test/scripts/t_widgets.luau --frames 60 --quiet --roblox --timeout 300
-          python3 vendor/imgui-luau/tools/test/run.py --main vendor/imgui-luau/tools/test/scripts/t_touch_coords.luau --frames 12 --quiet --roblox --timeout 300
+          (cd ImGui/Core && python3 tools/test/run.py --main tools/test/scripts/t_readme.luau --frames 30 --quiet --roblox --timeout 300)
+          (cd ImGui/Core && python3 tools/test/run.py --main tools/test/scripts/t_drag.luau --frames 60 --quiet --roblox --timeout 300)
+          (cd ImGui/Core && python3 tools/test/run.py --main tools/test/scripts/t_widgets.luau --frames 60 --quiet --roblox --timeout 300)
+          (cd ImGui/Core && python3 tools/test/run.py --main tools/test/scripts/t_touch_coords.luau --frames 12 --quiet --roblox --timeout 300)
           git add dist/ImGui.lua
           if git diff --cached --quiet; then
             echo "Compiled bundle is already current."
             exit 0
           fi
-          git commit -m "Build S1X Dear ImGui bundle"
+          git commit -m "Build S1X Custom ImGui bundle"
           git push origin HEAD:main
