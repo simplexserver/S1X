@@ -5,7 +5,6 @@ local S1X = loadstring(game:HttpGet(
 local ui = S1X.Init({
     Docking = true,
     KeyboardNavigation = true,
-    TextProxy = true,
     RenderScale = 1,
     AutoWindowLayout = true
 })
