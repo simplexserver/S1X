@@ -59,7 +59,7 @@ local function resetConfig()
     config.wallCheck = true
     config.teamCheck = false
     config.autoTeam = false
-    config.markers = true
+    config.espEnabled = true
     config.tracerMode = 1
     config.showFPS = true
     config.showPing = true
