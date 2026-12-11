@@ -1,0 +1,5 @@
+Project: ocornut/imgui
+Release: v1.93.1
+Commit: 1ddd7ee13d12cf2663ca175141e38398fab39711
+Core: ImGui:: namespace, native C++ distribution
+Backends: complete backends/ source directory at the release commit
