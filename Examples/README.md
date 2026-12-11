@@ -2,11 +2,11 @@
 
 | File | Purpose |
 | --- | --- |
-| ImGuiDemo.lua | Full S1X Custom ImGui showcase, core demo and extension gallery |
+| ImGuiDemo.lua | Full S1X Roblox showcase, core demo and extension gallery |
 | WidgetPlayground.lua | Interactive controls, text input, sliders and counters |
 | ColorStudio.lua | Colour editor and preset palette |
 
-Run the showcase directly:
+Run the showcase through a Roblox executor:
 
 ~~~lua
 loadstring(game:HttpGet(
@@ -14,4 +14,4 @@ loadstring(game:HttpGet(
 ))()
 ~~~
 
-Complete multi-tab interfaces belong in Project/.
+Complete Roblox interfaces belong in Roblox Projects/. Native C++ examples are in ImGui/Native/Examples/.
