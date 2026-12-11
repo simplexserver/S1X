@@ -33,7 +33,7 @@ Use NativeActivity and name the shared library target:
 
 ## Gradle
 
-Point externalNativeBuild at this directory's CMakeLists.txt:
+Point externalNativeBuild at this directory's CMakeLists.txt. You can reference the file directly from the S1X checkout; keep the repository layout intact so the relative Core and backends paths resolve:
 
 ~~~gradle
 android {
@@ -47,13 +47,13 @@ android {
 
     externalNativeBuild {
         cmake {
-            path file("src/main/cpp/CMakeLists.txt")
+            path file("../../../../S1X/ImGui/Native/Examples/Android/CMakeLists.txt")
         }
     }
 }
 ~~~
 
-Adjust the path to match where you place the S1X source in your Android project.
+Adjust the relative path so it points to the CMakeLists.txt inside your S1X checkout. If you copy this example into your app tree, update S1X_NATIVE_ROOT in that CMakeLists.txt to the ImGui/Native directory.
 
 ## Input and keyboard
 
