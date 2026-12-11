@@ -12,7 +12,8 @@ on:
       - "ImGui/**"
       - "loader.lua"
       - "dist/S1X.lua"
-      - "Project/**"
+      - "Roblox Projects/**"
+      - "ImGui/Native/**"
       - "Examples/**"
       - ".github/workflows/vendor-imgui.yml"
   workflow_dispatch:
@@ -48,13 +49,15 @@ jobs:
           luau-compile --null dist/S1X.lua
           luau-compile --null loader.lua
           luau-compile --null ImGui/Adapter/S1X.lua
-          luau-compile --null Project/AimLab.lua
+          luau-compile --null "Roblox Projects/AimLab.lua"
           luau-compile --null Examples/WidgetPlayground.lua
           luau-compile --null Examples/ColorStudio.lua
           luau-compile --null Examples/ImGuiDemo.lua
           for file in ImGui/Extensions/*/*.lua; do
             luau-compile --null "$file"
           done
+          cmake -S ImGui/Native -B build/native -DS1X_IMGUI_BUILD_PLATFORM_BACKENDS=OFF -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/native --parallel 2
 
       - name: Run Roblox renderer smoke tests
         working-directory: ImGui/Core
