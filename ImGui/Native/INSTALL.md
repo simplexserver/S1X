@@ -17,7 +17,7 @@ Clone the repository:
 git clone https://github.com/simplexserver/S1X.git
 ~~~
 
-The editable native implementation is in `ImGui/Native/`. It contains the C++ core, full demo, stb helpers, native backend set, optional standard-library helpers and CMake build.
+The editable native implementation is in `ImGui/Native/`. It contains the C++ core, full demo, stb helpers, all native backends, optional TTF assets, standard-library helpers and CMake build.
 
 ## 2. Add S1X to a CMake project
 
@@ -149,4 +149,4 @@ The C++ and Luau APIs follow the same Dear ImGui design, but the language bindin
 | `CMakeLists.txt` | Core build and detected platform targets |
 | `SOURCE.lock` | Pinned native source version |
 
-The native core is pinned to Dear ImGui v1.93.1. License notices are included in `Core/LICENSE.txt`.
+The native core is pinned to Dear ImGui v1.93.1. Optional TTF files are in `misc/fonts/`; see `docs/FONTS.md` for loading them. The API and backend reference docs are in `docs/`. License notices are included in `Core/LICENSE.txt`.
