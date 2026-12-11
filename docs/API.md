@@ -1,8 +1,8 @@
 # S1X Custom ImGui API
 
-S1X exposes the full public Dear ImGui Luau API through a Roblox renderer and lifecycle adapter.
+S1X provides two implementations of the ImGui interface: a Luau runtime for Roblox and a native C++ distribution for custom applications.
 
-## Initialize
+## Luau runtime
 
 ~~~lua
 local S1X = loadstring(game:HttpGet(
@@ -25,15 +25,11 @@ local ui = S1X.Init({
 local ImGui = S1X.ImGui
 ~~~
 
-S1X.ImGui exposes the Dear ImGui API. S1X.Core exposes the complete core module table, including ImVec2, ImVec4, flags, enums, helpers and the Roblox renderer.
+S1X.ImGui exposes the Luau ImGui API. S1X.Core exposes the complete Luau core module table, including vector constructors, flags, enums, helpers and the Roblox renderer.
 
-Parent defaults to the local player's PlayerGui. RenderScale defaults to 1. Renderer options are forwarded to the Roblox backend.
+Parent defaults to the local player's PlayerGui. RenderScale defaults to 1. TextProxy enables native text entry for active ImGui text fields. Automatic window layout centers and sizes the first window against the renderer display surface.
 
-TextProxy = true enables native text entry for active ImGui text fields on desktop and mobile. MobileTextProxy can override this setting on touch devices.
-
-Automatic window layout is enabled by default. The first window is centered and sized from the renderer's display surface. Set AutoWindowLayout = false to handle its initial position and size yourself.
-
-## Lifecycle
+## Luau lifecycle
 
 ~~~lua
 ui:Start(function()
@@ -54,33 +50,42 @@ end)
 | ui:GetStats() | Returns renderer statistics. |
 | ui:Destroy() | Releases the renderer and context. |
 
-## Extensions
+## Luau extensions
 
-S1X.LoadExtension(name, ...) fetches and initializes an extension module with the S1X core table as its first argument. Modules are cached when executor file APIs are available.
+S1X.LoadExtension(name, ...) loads an extension module on demand and passes the S1X core table as its first argument.
 
 | Name | Module |
 | --- | --- |
 | ImCurveEdit | Curve editor |
 | ImGradient | Gradient editor |
 | MemoryEditor | Hex and memory editor |
-| TextEditor | Syntax-highlighting text editor |
+| TextEditor | Syntax-highlighting editor |
 | ImGuizmo | 3D transform gizmos |
 | ImNodes | Node editor |
 | ImPlot | 2D plotting |
-| ImPlotDemo | ImPlot demo module; pass the ImPlot module as the second argument |
+| ImPlotDemo | ImPlot demo module |
 | ImPlot3D | 3D plotting |
-| ImPlot3DDemo | ImPlot3D demo module; pass the ImPlot3D module as the second argument |
+| ImPlot3DDemo | ImPlot3D demo module |
 | ImSequencer | Timeline and sequencer editor |
 
-Example:
+## Native C++ runtime
 
-~~~lua
-local ImPlot = S1X.LoadExtension("ImPlot")
-ImPlot.CreateContext()
-S1X.LoadExtension("ImPlotDemo", ImPlot)
-~~~
+The native implementation is under `ImGui/Native`.
 
-## Full API
+- Public API: `ImGui::`
+- Core headers: `ImGui/Native/Core/imgui.h` and `imgui_internal.h`
+- Full C++ demo: `ImGui::ShowDemoWindow()`
+- Renderer/platform bindings: `ImGui/Native/backends/`
+- Build: `add_subdirectory(path/to/S1X/ImGui/Native)`
+- Core target: `s1x_imgui`
+
+The native core is C++ and can be linked into Android NDK, Windows, macOS, Linux and other C++ hosts. CMake adds Android, Apple Metal/macOS and Windows DirectX 11 targets when those toolchains are selected. Other included backends can be added manually.
+
+See [ImGui/Native/INSTALL.md](../ImGui/Native/INSTALL.md) for full installation steps, Android integration, shared-library builds and custom platform backend guidance.
+
+The C++ and Luau APIs follow the same Dear ImGui design, but language bindings are different. C++ uses references and pointer parameters; Luau uses return values for edited inputs.
+
+## Luau API reference
 
 Use the raw API through S1X.ImGui. Common groups include:
 
@@ -91,17 +96,4 @@ Use the raw API through S1X.ImGui. Common groups include:
 - Drawing: GetWindowDrawList, GetForegroundDrawList, ImVec2, IM_COL32
 - Debug tools: ShowDemoWindow, ShowMetricsWindow, ShowStyleEditor
 
-Text buffers can be created with ImGui.NewTextBuffer(initialText, capacity) and read with ImGui.TextBufferToString(buffer).
-
-Combo indices are zero-based. Luau pointer-style outputs are returned as values. For example:
-
-~~~lua
-local changed, enabled = ImGui.Checkbox("Enabled", enabled)
-value = ImGui.SliderFloat("Value", value, 0, 100)
-~~~
-
-The full interactive API reference is available through Examples/ImGuiDemo.lua and ImGui.ShowDemoWindow().
-
-## Renderer
-
-The raw renderer is available as S1X.Renderer. It includes Init, Shutdown, NewFrame, RenderDrawData, SetRenderRate, SetBusyRenderRate, SetRedrawBudget, SetTextProxy and GetStats.
+The full interactive Luau reference is available through Examples/ImGuiDemo.lua and ImGui.ShowDemoWindow().
