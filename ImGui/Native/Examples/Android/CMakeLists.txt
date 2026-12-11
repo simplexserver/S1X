@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(S1X_NATIVE_ROOT ${CMAKE_CURRENT_LIST_DIR}/../..)
-set(S1X_ANDROID_GLUE ${ANDROID_NDK}/sources/android/native_app_glue/android_native_app_glue.c)
+set(S1X_ANDROID_GLUE ${CMAKE_ANDROID_NDK}/sources/android/native_app_glue/android_native_app_glue.c)
 
 add_library(s1x_android_demo SHARED
     main.cpp
@@ -26,7 +26,7 @@ target_compile_definitions(s1x_android_demo PRIVATE IMGUI_IMPL_OPENGL_ES3)
 target_include_directories(s1x_android_demo PRIVATE
     ${S1X_NATIVE_ROOT}/Core
     ${S1X_NATIVE_ROOT}/backends
-    ${ANDROID_NDK}/sources/android/native_app_glue
+    ${CMAKE_ANDROID_NDK}/sources/android/native_app_glue
 )
 
 target_link_options(s1x_android_demo PRIVATE "-u" "ANativeActivity_onCreate")
